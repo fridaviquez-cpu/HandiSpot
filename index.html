@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta name="author" content="Frida Viquez" />
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+  <meta name="theme-color" content="#102c40" />
+  <meta name="description" content="HandiSpot - an accessible parking discovery app prototype with simulated dual-sensor availability." />
+  <meta name="color-scheme" content="light" />
+  <link rel="manifest" href="./manifest.webmanifest" />
+  <link rel="icon" href="./icons/icon-192.png" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css" />
+  <link rel="stylesheet" href="./styles.css" />
+  <title>HandiSpot — Accessible parking</title>
+</head>
+<body>
+  <a class="skip-link" href="#results">Skip to parking results</a>
+  <div class="app" id="app">
+    <header class="topbar">
+      <a class="brand" href="./" aria-label="HandiSpot home">
+        <span class="brand-mark"><img src="./icons/hs-logo.png" alt="" /></span>
+        <span class="brand-word">Handi<span>Spot</span><small>Free street parking finder</small></span>
+      </a>
+      <nav class="main-nav" aria-label="App sections">
+        <button class="nav-button is-active" data-view="explore">Find parking</button>
+        <button class="nav-button" data-view="saved">Saved</button>
+      </nav>
+      <div class="top-actions">
+        <span class="location-chip"> <span class="location-ring"></span> Chicago, Illinois</span>
+        <button type="button" class="icon-button" id="notificationButton" title="Alert settings" aria-label="Alert settings"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9ZM10 21h4"/></svg><i id="watchBadge" hidden></i></button>
+        <span class="avatar" title="HandiSpot prototype">HS</span>
+      </div>
+    </header>
+
+    <div class="demo-alert" role="status"><span class="demo-light"></span><strong>Demo only</strong><span class="demo-mid">Sample street locations and availability. Not verified parking.</span><button id="learnButton" class="text-button">How it works</button></div>
+
+    <main class="dashboard">
+      <aside class="sidebar" aria-label="Parking finder">
+        <div class="eyebrow">Accessible parking</div>
+        <h1>Find street parking</h1>
+        <p class="intro">Find public accessible street parking. No booking or app fees.</p>
+        <div class="search-wrap"><span class="search-symbol" aria-hidden="true">⌕</span><input id="searchInput" type="search" placeholder="Search neighborhoods or streets" aria-label="Search locations" /><span class="kbd">⌘ K</span></div>
+        <div class="filter-title"><h2>Filters</h2><button id="clearFilters" class="text-button">Clear</button></div>
+        <div class="filters" aria-label="Parking filters">
+          <button class="filter-chip" id="filterAvailable" aria-pressed="false"><span class="dot green"></span> Open spaces only</button>
+          <button class="filter-chip" id="filterVan" aria-pressed="false">♿ Van-accessible</button>
+          <button class="filter-chip" id="filterCurb" aria-pressed="false">Curb access</button>
+        </div>
+        <div class="sidebar-divider"></div>
+        <div class="results-heading" id="results"><div><span class="eyebrow faint" id="resultEyebrow">Results</span><h2>Nearby spots <span id="resultCount" class="count">0</span></h2></div><button class="sort-button" id="sortButton" title="Sort by estimated distance">↕ <span id="sortLabel">Nearest</span></button></div>
+        <p class="list-note" id="resultNote">Illustrative public curb locations</p>
+        <div id="spotList" class="spot-list" aria-live="polite"></div>
+        
+      </aside>
+
+      <section class="map-section" aria-label="Parking map">
+        <div class="map-header"><div><span class="live-indicator"><span></span> <span id="connectionText">Chicago street parking demo</span></span><h2>Map</h2></div><div class="map-tools"><button id="locateButton" class="light-button" title="Find my location">◎ <span>My location</span></button></div></div>
+        <div class="map-surface"><div id="map" role="application" aria-label="Interactive map of illustrative parking locations in Chicago"></div><div id="fallbackMap" class="fallback-map" hidden><div class="fallback-lines"></div><div class="fallback-caption">Map tiles unavailable. Select a spot from the list.</div></div>
+          <div class="map-top-card"><span class="mini-icon">P</span><div><strong id="availableMetric">0</strong><span>sample spaces open</span></div></div>
+          <div class="map-legend"><span><i class="dot green"></i> Available</span><span><i class="dot red"></i> Occupied</span><span><i class="dot yellow"></i> Unknown</span></div>
+        </div>
+        <div class="map-footer"><span>Directions open in Google Maps.</span><span class="map-credit">Map data © OpenStreetMap</span></div>
+      </section>
+
+      <aside class="detail-panel" aria-label="Selected parking spot"><div id="detailContent"></div></aside>
+    </main>
+    <div class="bottom-tabs" role="navigation" aria-label="Mobile sections"><button data-view="explore" class="is-active">⌖<span>Explore</span></button><button data-view="saved">♡<span>Saved</span></button><button data-view="insights">▥<span>Insights</span></button><button id="mobileLab">⚙<span>Lab</span></button></div>
+  </div>
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  <dialog id="infoDialog" class="dialog"><div class="dialog-head"><h2>How HandiSpot works</h2><button class="close-button" data-close="infoDialog" aria-label="Close">×</button></div><p>HandiSpot is a prototype built around a real need: making accessible parking easier to find for people and families with disabilities.</p><div class="flow-steps"><div><span>01</span><div><strong>Ground sensor</strong><p>A magnetometer and radar must agree before a vehicle's presence is confirmed.</p></div></div><div><span>02</span><div><strong>Edge camera (future pilot)</strong><p>Optional privacy-preserving on-device verification, subject to permissions and accuracy testing. This demo has no camera feed.</p></div></div><div><span>03</span><div><strong>Accessible map</strong><p>The app displays status, spot features and driving directions. Today's locations and availability are sample data.</p></div></div></div><p class="small-muted">Never treat camera detection of a placard as legal proof of eligibility. City authorization, signage validation and a privacy/legal review are required before deployment.</p><button class="primary-button full" data-close="infoDialog">Got it</button></dialog>
+  <dialog id="sensorDialog" class="dialog lab-dialog"><div class="dialog-head"><div><span class="eyebrow faint">DEVELOPER DEMO</span><h2>Sensor lab</h2></div><button class="close-button" data-close="sensorDialog" aria-label="Close">×</button></div><p>Try the dual-verification system using pretend sensor data. No physical sensor or camera is connected.</p><label for="labSpot">Sample parking location</label><select id="labSpot"></select><div class="lab-grid"><label class="toggle-card"><input id="magCheck" type="checkbox" /><span><strong>Magnetometer</strong><small>Metal/vehicle detected</small></span></label><label class="toggle-card"><input id="radarCheck" type="checkbox" /><span><strong>Radar</strong><small>Vehicle presence detected</small></span></label></div><div class="lab-result" id="labResult" aria-live="polite"><span class="status-dot yellow"></span><div><strong>Not verified</strong><small>Turn both sensors on or off</small></div></div><button class="primary-button full" id="applyLab">Update sample spot</button><button class="secondary-button full" id="resetLab">Reset all demo spots</button><p class="small-muted">When both signals agree, status updates. If they disagree, status becomes <strong>Unknown</strong> rather than incorrectly showing the space as available.</p></dialog>
+  <dialog id="alertsDialog" class="dialog"><div class="dialog-head"><h2>Spot alerts</h2><button class="close-button" data-close="alertsDialog" aria-label="Close">×</button></div><p id="watchDescription">You haven't watched any spots yet.</p><button class="primary-button full" id="enableNotifications">Enable browser notifications</button><p class="small-muted">In this prototype, alerts work only while the app is open. Background push notifications require a separate production service.</p></dialog>
+  <script defer src="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script defer src="./app.js"></script>
+</body>
+</html>

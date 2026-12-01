@@ -1,0 +1,15 @@
+{
+  "name":"HandiSpot — Accessible Parking",
+  "short_name":"HandiSpot",
+  "description":"Find accessible parking with confidence — HandiSpot prototype.",
+  "id":"./",
+  "start_url":"./",
+  "scope":"./",
+  "display":"standalone",
+  "background_color":"#f5f7fb",
+  "theme_color":"#112b51",
+  "icons":[
+    {"src":"./icons/icon-192.png","sizes":"192x192","type":"image/png","purpose":"any maskable"},
+    {"src":"./icons/icon-512.png","sizes":"512x512","type":"image/png","purpose":"any maskable"}
+  ]
+}
