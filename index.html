@@ -19,7 +19,7 @@
     <header class="topbar">
       <a class="brand" href="./" aria-label="HandiSpot home">
         <span class="brand-mark"><img src="./icons/hs-logo.png" alt="" /></span>
-        <span class="brand-word">Handi<span>Spot</span><small>Free street parking finder</small></span>
+        <span class="brand-word">Handi<span>Spot</span><small>Free accessible parking finder</small></span>
       </a>
       <nav class="main-nav" aria-label="App sections">
         <button class="nav-button is-active" data-view="explore">Find parking</button>
@@ -28,7 +28,7 @@
       <div class="top-actions">
         <span class="location-chip"> <span class="location-ring"></span> Chicago, Illinois</span>
         <button type="button" class="icon-button" id="notificationButton" title="Alert settings" aria-label="Alert settings"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9ZM10 21h4"/></svg><i id="watchBadge" hidden></i></button>
-        <span class="avatar" title="HandiSpot prototype">HS</span>
+       
       </div>
     </header>
 
@@ -54,7 +54,7 @@
       </aside>
 
       <section class="map-section" aria-label="Parking map">
-        <div class="map-header"><div><span class="live-indicator"><span></span> <span id="connectionText">Chicago street parking demo</span></span><h2>Map</h2></div><div class="map-tools"><button id="locateButton" class="light-button" title="Find my location">◎ <span>My location</span></button></div></div>
+        <div class="map-header"><div><span class="live-indicator"><span></span> <span id="connectionText">Chicago street parking demo</span></span><h2>Map</h2></div><div class="map-tools"><button id="locateButton" class="light-button" title="Find my location">◎ <span>My location</span></button><button id="sensorLabButton" class="light-button" type="button">Sensor lab</button></div></div>
         <div class="map-surface"><div id="map" role="application" aria-label="Interactive map of illustrative parking locations in Chicago"></div><div id="fallbackMap" class="fallback-map" hidden><div class="fallback-lines"></div><div class="fallback-caption">Map tiles unavailable. Select a spot from the list.</div></div>
           <div class="map-top-card"><span class="mini-icon">P</span><div><strong id="availableMetric">0</strong><span>sample spaces open</span></div></div>
           <div class="map-legend"><span><i class="dot green"></i> Available</span><span><i class="dot red"></i> Occupied</span><span><i class="dot yellow"></i> Unknown</span></div>
