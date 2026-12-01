@@ -4,6 +4,8 @@
 
 > **IMPORTANT: Demo / prototype only.** All 12 Chicago-area map points, parking status labels, accessibility features and forecast graphics are *invented sample data*. They are **not verified designated accessible parking spaces**. Never use the demo to decide where accessible parking legally exists or whether it is free.
 
+[Launch the public demo](https://fridaviquez-cpu.github.io/HandiSpot/) · [Source code](https://github.com/fridaviquez-cpu/HandiSpot)
+
 ## What works today
 
 - Responsive web app usable on a phone, laptop, or tablet.
