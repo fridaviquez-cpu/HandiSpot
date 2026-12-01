@@ -12,7 +12,7 @@
     occupied:{label:'Occupied',color:'red',text:'Sample location marked occupied'},
     unknown:{label:'Unknown',color:'yellow',text:'Not enough sensor information'}
   };
-  function getStored(key){try{return JSON.parse(localStorage.getItem(key)||'[]')}catch{return []}}
+  function getStored(key){try{const value=JSON.parse(localStorage.getItem(key)||'[]');return Array.isArray(value)?value.filter(v=>typeof v==='string'):[]}catch{return []}}
   function saveStored(key, values){try{localStorage.setItem(key,JSON.stringify([...values]))}catch{}}
   const state = {
     spots:[],original:[],selected:null,filterAvailable:false,filterVan:false,filterCurb:false,
@@ -61,8 +61,8 @@
           applyNewSpots(data.spots);
         }catch{toast('Sensor feed lost. Showing last known status.');}
       });
-      es.onerror=()=>{$('connectionText').textContent='Reconnecting to sensor feed…'};
-      es.onopen=()=>{$('connectionText').textContent=state.demoMode?'Demo server connected':'Sensor pilot connected'};
+      es.onerror=()=>{$('connectionText').textContent='Reconnecting to sensor feed…';if(!state.demoMode){state.spots=state.spots.map(s=>({...s,status:'unknown'}));refresh()}};
+      es.onopen=async()=>{$('connectionText').textContent=state.demoMode?'Demo server connected':'Sensor pilot connected';try{const r=await fetch('./api/spots',{cache:'no-store'});if(r.ok){const d=await r.json();if(Array.isArray(d.spots))applyNewSpots(d.spots)}}catch{}};
     }catch{}
   }
   function applyNewSpots(next){
@@ -71,7 +71,7 @@
     refresh();
   }
   function announceAvailable(s){toast(`${s.name}: marked available ${s.source==='sensor'?'by sensor':'in demo'}!`);
-    if(typeof Notification!=='undefined'&&Notification.permission==='granted')new Notification('HandiSpot spot alert',{body:`${s.name} is marked available. Verify signage before parking.`,icon:'./icons/icon-192.png'});
+    if(typeof Notification!=='undefined'&&Notification.permission==='granted')try{new Notification('HandiSpot spot alert',{body:`${s.name} is marked available. Verify signage before parking.`,icon:'./icons/icon-192.png'})}catch{};
   }
   function showDialog(id){const d=$(id);if(d&&!d.open)d.showModal()}
   function closeDialog(id){const d=$(id);if(d?.open)d.close()}
@@ -99,14 +99,14 @@
     $('resetLab').addEventListener('click',resetLab);
     $('enableNotifications').addEventListener('click',async()=>{
       if(!('Notification' in window)){toast('Browser notifications are unavailable here. Alerts still show while the app is open.');return}
-      const result=await Notification.requestPermission();
+      let result;try{result=await Notification.requestPermission()}catch{toast('Notifications unavailable on this device.');return}
       toast(result==='granted'?'Notifications enabled while HandiSpot is open.':'Notifications were not enabled.');
     });
   }
   function setView(view){state.view=view;document.querySelectorAll('[data-view]').forEach(el=>el.classList.toggle('is-active',el.dataset.view===view));
     $('resultEyebrow').textContent=view==='saved'?'YOUR FAVORITES':'STREET PARKING';
     if(view==='saved')state.filterAvailable=false;
-    refresh();if(view==='insights')$('detailContent').scrollIntoView({behavior:'smooth',block:'nearest'});
+    refresh();if(view==='insights'){if(!state.selected&&filtered().length)selectSpot(filtered()[0].id,false);const detail=$('detailContent').querySelector('details:last-of-type');if(detail){detail.open=true;detail.scrollIntoView({behavior:'smooth',block:'nearest'})}};
     if(view==='saved')$('results').scrollIntoView({behavior:'smooth',block:'nearest'});
   }
   function toggleFilter(field,id){state[field]=!state[field];refresh()}
@@ -118,6 +118,7 @@
     $('availableMetric').textContent=state.spots.filter(s=>s.status==='available').length;
     $('resultNote').textContent=state.view==='saved'?'Saved locations on this device':state.user?'Sample curb locations · distance from you':'Sample curb locations · distance from downtown Chicago';
     $('watchBadge').hidden=state.watching.size===0;
+    if(state.selected&&!spots.some(s=>s.id===state.selected))state.selected=null;
     renderList(spots);renderDetail();refreshMapMarkers();
   }
   function renderList(spots){const el=$('spotList');
@@ -138,14 +139,15 @@
     const sensorStatus=s.source==='sensor'?'Sensor report':'Sample sensor reading';
     const mag=s.magnetometerDetected,rad=s.radarDetected;
     const confirmed=s.source==='sensor'&&s.status!=='unknown';
-    target.innerHTML=`<section class="detail-top"><div class="panel-eyebrow"><span class="eyebrow">${s.source==='sensor'?'SENSOR PILOT · UNVALIDATED':'PUBLIC STREET PARKING · SAMPLE'}</span><button class="favorite-button ${saved?'active':''}" id="favoriteButton" aria-label="${saved?'Remove saved spot':'Save spot'}" aria-pressed="${saved}">${saved?'♥':'♡'}</button></div><h2>${esc(s.name)}</h2><p class="detail-address"><span aria-hidden="true">⌖</span>${esc(s.address)}</p><div class="detail-status ${esc(s.status)}"><span class="status-dot ${st.color}"></span><div><strong>${st.label} ${s.source==='sensor'?'· sensor report':'· demo status'}</strong><small>${confirmed?'Ground sensors agree; accuracy not field-validated':s.source==='sensor'?'Sensor status is uncertain or stale':'Simulated occupancy · fees and signage unverified'}</small></div></div></section>
+    target.innerHTML=`<section class="detail-top"><div class="panel-eyebrow"><button type="button" class="close-button" id="closeDetail" aria-label="Close parking details">×</button><span class="eyebrow">${s.source==='sensor'?'SENSOR PILOT · UNVALIDATED':'PUBLIC STREET PARKING · SAMPLE'}</span><button class="favorite-button ${saved?'active':''}" id="favoriteButton" aria-label="${saved?'Remove saved spot':'Save spot'}" aria-pressed="${saved}">${saved?'♥':'♡'}</button></div><h2>${esc(s.name)}</h2><p class="detail-address"><span aria-hidden="true">⌖</span>${esc(s.address)}</p><div class="detail-status ${esc(s.status)}"><span class="status-dot ${st.color}"></span><div><strong>${st.label} ${s.source==='sensor'?'· sensor report':'· demo status'}</strong><small>${confirmed?'Ground sensors agree; accuracy not field-validated':s.source==='sensor'?'Sensor status is uncertain or stale':'Simulated occupancy · fees and signage unverified'}</small></div></div></section>
     <section class="detail-section"><div class="section-head"><h3>Accessibility features</h3><span class="subtext">Unverified sample</span></div><div class="features">${feature('Van access',s.vanAccessible,'♿')}${feature('Curb access',s.curbCut,'↗')}${feature('Level access',s.levelAccess,'▤')}${feature('GPS waypoint',true,'⌖')}</div><p class="microcopy">Sample features are illustrative. Confirm signage, aisles and access on site.</p></section>
     <section class="detail-section"><div class="section-head"><h3>Ready to go?</h3><span class="subtext">${distanceLabel(s)}</span></div><div class="action-stack"><a class="primary-button full" href="${directionsUrl(s)}" target="_blank" rel="noopener noreferrer" id="directionsLink">↗ &nbsp; Get driving directions</a><div class="action-grid"><button type="button" class="secondary-button" id="watchButton">${watched?'✓ Watching':'♧ Watch spot'}</button><button type="button" class="secondary-button" id="shareButton">↗ Share</button></div></div><p class="microcopy">Sample waypoint only. Check posted restrictions and meter rules.</p></section>
     <details class="detail-section"><summary>Sensor verification</summary><div class="section-head"><h3>Sensor verification</h3><span class="subtext">${sensorStatus}</span></div><div class="sensor-rows"><div class="sensor-row"><span>◉ Magnetometer</span><strong class="${mag===true?'sensor-yes':mag===false?'sensor-no':'sensor-unknown'}">${mag===true?'DETECTED':mag===false?'CLEAR':'NOT CONNECTED'}</strong></div><div class="sensor-row"><span>◉ Radar presence</span><strong class="${rad===true?'sensor-yes':rad===false?'sensor-no':'sensor-unknown'}">${rad===true?'DETECTED':rad===false?'CLEAR':'NOT CONNECTED'}</strong></div><div class="sensor-row"><span>▣ Edge camera</span><strong class="sensor-unknown">NOT CONNECTED</strong></div><div class="sensor-row"><span>▣ Device</span><strong>${esc(s.deviceId||'DEMO')}</strong></div></div><p class="insights-description">Dual verification: two occupied readings = occupied; two clear readings = available; conflicting readings = unknown.</p></details>
     <details class="detail-section"><summary>Predictive insights (demo)</summary>${insightHtml(s)}</details><div class="detail-footer">HandiSpot prototype by Frida Viquez.<br />Built to make accessible travel easier for families.</div>`;
+    $('closeDetail').addEventListener('click',()=>{state.selected=null;refresh()});
     $('favoriteButton').addEventListener('click',()=>{saved?state.saved.delete(s.id):state.saved.add(s.id);saveStored(STORAGE_SAVED,state.saved);toast(saved?'Removed from saved spots':'Saved to this device');refresh()});
     $('watchButton').addEventListener('click',()=>{watched?state.watching.delete(s.id):state.watching.add(s.id);saveStored(STORAGE_WATCH,state.watching);toast(watched?'Spot alerts removed':'Watching for a status change while this app is open');refresh()});
-    $('shareButton').addEventListener('click',async()=>{const url=directionsUrl(s);if(navigator.share){try{await navigator.share({title:`HandiSpot: ${s.name}`,text:'Prototype sample location (not verified parking)',url})}catch{}}else if(navigator.clipboard&&window.isSecureContext){await navigator.clipboard.writeText(url);toast('Sample location link copied')}else{toast('Use the directions button to share this location')}});
+    $('shareButton').addEventListener('click',async()=>{const url=directionsUrl(s);if(navigator.share){try{await navigator.share({title:`HandiSpot: ${s.name}`,text:'Prototype sample location (not verified parking)',url})}catch{}}else if(navigator.clipboard&&window.isSecureContext){try{await navigator.clipboard.writeText(url);toast('Sample location link copied')}catch{toast('Could not copy link; use directions to share.')}}else{toast('Use the directions button to share this location')}});
   }
   function directionsUrl(s){const dest=encodeURIComponent(`${s.lat},${s.lng}`);return `https://www.google.com/maps/dir/?api=1&destination=${dest}&travelmode=driving`}
   function initMap(){if(typeof window.L==='undefined'){$('fallbackMap').hidden=false;$('map').style.display='none';return}
