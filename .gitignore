@@ -1,0 +1,9 @@
+.env
+.env.*
+!.env.example
+node_modules/
+data/runtime.json
+data/runtime.json.tmp
+.DS_Store
+*.log
+coverage/
