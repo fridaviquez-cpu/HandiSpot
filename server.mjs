@@ -20,7 +20,7 @@ const PORT=Number.parseInt(process.env.PORT||'3000',10);
 const HOST=process.env.HOST||'127.0.0.1';
 const MAX_STALE_MS=3*60*1000;
 const corsPolicy=''; // same-origin app; no permissive CORS wildcard
-let spots=template.map(s=>({...s,source:'demo',lastUpdated:null}));
+let spots=template.map(s=>({...s,source:DEMO_MODE?'demo':'sensor',status:DEMO_MODE?s.status:'unknown',lastUpdated:null}));
 const clients=new Set();
 const types={'.html':'text/html; charset=utf-8','.css':'text/css; charset=utf-8','.js':'text/javascript; charset=utf-8','.json':'application/json; charset=utf-8','.webmanifest':'application/manifest+json; charset=utf-8','.png':'image/png','.svg':'image/svg+xml','.ico':'image/x-icon','.txt':'text/plain; charset=utf-8'};
 const runtimePath=path.join(root,'data/runtime.json');
@@ -69,7 +69,7 @@ async function readJSON(req){
   try{return JSON.parse(Buffer.concat(chunks).toString('utf8'))}catch{throw new Error('Expected valid JSON')}
 }
 const server=http.createServer(async(req,res)=>{
-  const pathname=new URL(req.url||'/',`http://${req.headers.host||'localhost'}`).pathname;
+  let pathname;try{pathname=new URL(req.url||'/','http://localhost').pathname}catch{return sendJSON(res,400,{error:'Invalid URL'})}
   res.setHeader('X-Content-Type-Options','nosniff');
   res.setHeader('Referrer-Policy','no-referrer');
   res.setHeader('X-Frame-Options','DENY');
@@ -79,7 +79,7 @@ const server=http.createServer(async(req,res)=>{
   if(req.method==='GET'&&pathname==='/api/events'){
     res.writeHead(200,{'Content-Type':'text/event-stream','Cache-Control':'no-cache, no-transform','Connection':'keep-alive','X-Accel-Buffering':'no'});
     res.write('retry: 3000\n\n');clients.add(res);
-    req.on('close',()=>clients.delete(res));return;
+    res.on('close',()=>clients.delete(res));return;
   }
   if(req.method==='POST'&&pathname==='/api/demo/reset'){
     if(!DEMO_MODE)return sendJSON(res,403,{error:'Demo controls disabled'});
@@ -103,6 +103,8 @@ const server=http.createServer(async(req,res)=>{
   const relative=requested==='/'?'index.html':requested.slice(1);
   const full=path.resolve(root,relative);
   if(!full.startsWith(root+path.sep))return sendJSON(res,403,{error:'Forbidden'});
+  const allowed=/^(?:index\.html|styles\.css|app\.js|sw\.js|manifest\.webmanifest|data\/spots\.json|icons\/[A-Za-z0-9_-]+\.(?:png|svg|ico))$/;
+  if(!allowed.test(relative))return sendJSON(res,404,{error:'Not found'});
   const ext=path.extname(full).toLowerCase();
   if(!types[ext])return sendJSON(res,404,{error:'Not found'});
   try{
@@ -113,7 +115,7 @@ const server=http.createServer(async(req,res)=>{
   }catch{return sendJSON(res,404,{error:'File not found'})}
 });
 setInterval(()=>{for(const res of clients){try{res.write(': ping\n\n')}catch{clients.delete(res)}}},25000).unref();
-setInterval(()=>{if(spots.some(s=>s.source==='sensor'&&Date.now()-Date.parse(s.lastUpdated)>MAX_STALE_MS))broadcast()},60000).unref();
+setInterval(()=>{if(!DEMO_MODE||spots.some(s=>s.source==='sensor'))broadcast()},60000).unref();
 server.listen(PORT,HOST,()=>{
   console.log(`HandiSpot (${DEMO_MODE?'DEMO':'PILOT'}) at http://${HOST}:${PORT}`);
   if(!DEMO_MODE&&!SENSOR_API_KEY)console.warn('WARNING: SENSOR_API_KEY is not set; no sensor updates can be accepted.');
