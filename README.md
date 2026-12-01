@@ -23,12 +23,13 @@
 
 **Prerequisite:** install Node.js version 20 or newer from https://nodejs.org/. You do not need React, npm packages, or a paid API key.
 
-1. Unzip `HandiSpot.zip`.
+1. Clone this repository.
 2. Open Terminal (Mac) or PowerShell/Terminal (Windows).
-3. Change to the unzipped folder; e.g.:
+3. Run:
 
 ```bash
-cd ~/Downloads/HandiSpot
+git clone https://github.com/fridaviquez-cpu/HandiSpot.git
+cd HandiSpot
 ```
 
 4. Run:
@@ -50,10 +51,10 @@ The default server listens on `127.0.0.1` (your own computer only) to avoid expo
 
 The easiest approach is **GitHub Pages** for a publicly accessible *demo-only* version. No backend sensor updates will be shared; the Sensor lab still works in the current browser tab.
 
-1. Create a GitHub repository named `HandiSpot` at https://github.com/new.
-2. Upload **the contents** of the unzipped `HandiSpot` folder (including `index.html`, `app.js`, `styles.css`, `data`, `icons`, `manifest.webmanifest` and `sw.js`) to the repository root. **Never upload a real sensor API key, `.env` file, or sensitive data.**
+1. The source code is hosted in [this public repository](https://github.com/fridaviquez-cpu/HandiSpot).
+2. **Never upload a real sensor API key, `.env` file, or sensitive data.**
 3. In the repository choose **Settings → Pages → Build and deployment → Deploy from a branch → main → / (root) → Save**.
-4. GitHub shows a public link similar to `https://YOUR-USERNAME.github.io/HandiSpot/` (your actual username determines the link). **This repository has not been created or published by this package.**
+4. After successful deployment, the expected public URL is `https://fridaviquez-cpu.github.io/HandiSpot/`.
 5. On iPhone, open the HTTPS link in Safari → Share → **Add to Home Screen**. On compatible Android browsers, choose **Install app** or **Add to Home Screen**.
 6. The app launches from your phone as an installed web app. Choose **My location** only if you want to share device location with the browser. Your geolocation is not uploaded to this prototype's server.
 
